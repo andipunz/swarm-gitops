@@ -321,8 +321,8 @@ func (c *Controller) processTarget(ctx context.Context, t Target) {
 
 	// Deploying while the commit's own CI still runs would roll out the new
 	// configuration with the image of the previous commit. Check again on the
-	// next scan instead.
-	wait, ciNote := c.waitForCI(t, log)
+	// next scan instead (not for a commit processed before - see waitForCI).
+	wait, ciNote := c.waitForCI(t, processed, log)
 	if wait {
 		return
 	}

@@ -18,9 +18,16 @@ import (
 // simply looked at again on the next one. After CI_WAIT_TIMEOUT the commit is
 // deployed anyway. note, if set, says why the deploy went ahead without a
 // clean CI result and ends up in the check run's summary.
-func (c *Controller) waitForCI(t Target, log *slog.Logger) (wait bool, note string) {
+//
+// processed is the commit last processed for the stack. A commit processed
+// before (a redeploy request, or a stack restored after `docker stack rm`)
+// had its CI waited for on its first deploy, so it never waits again. That
+// also prevents a deadlock: the redeploy workflow runs on the default
+// branch, so for an environment deploying that branch (prod) its own job is
+// a pending check run on exactly this commit, waiting for this deploy.
+func (c *Controller) waitForCI(t Target, processed string, log *slog.Logger) (wait bool, note string) {
 	// The Checks API only answers GitHub App auth (see newRun).
-	if c.cfg.CIWait == 0 || c.cfg.Token != "" {
+	if c.cfg.CIWait == 0 || c.cfg.Token != "" || processed == t.Branch.Commit {
 		return false, ""
 	}
 	key := t.Stack + "@" + t.Branch.Commit
